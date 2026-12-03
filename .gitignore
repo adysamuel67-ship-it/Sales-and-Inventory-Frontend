@@ -27,3 +27,9 @@ yarn-error.log*
 .DS_Store
 *.tsbuildinfo
 next-env.d.ts
+
+# Android TWA signing keys (Bubblewrap) — never commit these
+*.keystore
+*.jks
+android.keystore
+twa-manifest.json.bak

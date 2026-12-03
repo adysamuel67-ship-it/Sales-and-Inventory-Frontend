@@ -1,0 +1,52 @@
+{
+  "packageId": "com.businessbot.gh",
+  "host": "www.businessbotgh.com",
+  "name": "Business Bot GH — Sales & Inventory",
+  "launcherName": "Business Bot",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#0F172A",
+  "navigationColor": "#0F172A",
+  "navigationColorDark": "#0F172A",
+  "navigationDividerColor": "#0F172A",
+  "navigationDividerColorDark": "#0F172A",
+  "backgroundColor": "#FFFFFF",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://www.businessbotgh.com/icon-512.png",
+  "maskableIconUrl": "https://www.businessbotgh.com/icon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Record a Sale",
+      "url": "/businesses",
+      "chosenIconUrl": "https://www.businessbotgh.com/icon-192.png"
+    },
+    {
+      "name": "My Profile",
+      "url": "/profile",
+      "chosenIconUrl": "https://www.businessbotgh.com/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://www.businessbotgh.com/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://www.businessbotgh.com/",
+  "minSdkVersion": 21,
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "appVersion": "1.0.0"
+}

@@ -26,6 +26,17 @@ const securityHeaders = [
 
 const nextConfig = {
   output: 'standalone',
+  async rewrites() {
+    return [
+      // Digital Asset Links for the Android TWA (Google Play wrapper). The file
+      // lives in a route handler because Next does not serve dotfolders from
+      // public/.
+      {
+        source: '/.well-known/assetlinks.json',
+        destination: '/assetlinks.json',
+      },
+    ]
+  },
   async headers() {
     return [
       {
