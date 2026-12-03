@@ -92,7 +92,7 @@ async function attachToken(config: any) {
   const url = config?.url || ''
   const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/refresh') ||
     url.includes('/users/sign_up') || url.includes('/auth/otp/get_code') ||
-    url.includes('/auth/otp/verification') || url.includes('/auth/verify_user') ||
+    url.includes('/auth/otp/verification') ||
     url.includes('/auth/forgot_password') || url.includes('/auth/verify/forgot_password')
   if (!isAuthEndpoint) {
     let token = await AsyncStorage.getItem('token')
@@ -114,7 +114,7 @@ api.interceptors.response.use(
     const url = originalRequest?.url || ''
     const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/refresh') ||
       url.includes('/users/sign_up') || url.includes('/auth/otp/get_code') ||
-      url.includes('/auth/otp/verification') || url.includes('/auth/verify_user') ||
+      url.includes('/auth/otp/verification') ||
       url.includes('/auth/forgot_password') || url.includes('/auth/verify/forgot_password')
 
     if (error.response?.status === 401 && !isAuthEndpoint) {
@@ -227,6 +227,7 @@ export const adminAPI = {
   deleteUser: (id: number) => api.delete(`/users/${id}`),
   activateUser: (id: number) => api.put(`/users/${id}/activate`),
   verifyUser: (email: string) => api.post('/auth/verify_user', { email }),
+  unverifyUser: (email: string) => api.post('/auth/unverify_user', { email }),
   triggerJob: (jobKey: string) => api.post(`/admin/crons/${jobKey}`),
 }
 

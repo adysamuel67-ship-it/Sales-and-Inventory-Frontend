@@ -160,6 +160,20 @@ export default function AdminUsersScreen() {
     }
   }
 
+  const handleUnverify = async (user: UserData) => {
+    try {
+      await adminAPI.unverifyUser(user.email)
+      setUsers((prev) =>
+        prev.map((u) =>
+          (u.user_id ?? u.id) === (user.user_id ?? user.id) ? { ...u, is_verified: false } : u
+        )
+      )
+      Alert.alert('Success', `User ${user.name} unverified`)
+    } catch (err) {
+      Alert.alert('Error', parseApiError(err))
+    }
+  }
+
   const renderRoleBadge = (role?: string) => {
     const r = (role || 'user').toLowerCase()
     let bg = Colors.surfaceAlt
@@ -211,10 +225,15 @@ export default function AdminUsersScreen() {
             <Ionicons name={item.is_active !== false ? 'pause' : 'play'} size={15} color={Colors.warning} />
             <Text style={[styles.actionText, { color: Colors.warning }]}>{item.is_active !== false ? 'Deactivate' : 'Activate'}</Text>
           </TouchableOpacity>
-          {item.is_verified !== true && (
+          {item.is_verified !== true ? (
             <TouchableOpacity style={styles.actionBtn} onPress={() => handleVerify(item)}>
               <Ionicons name="shield-checkmark" size={15} color={Colors.success} />
               <Text style={[styles.actionText, { color: Colors.success }]}>Verify</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity style={styles.actionBtn} onPress={() => handleUnverify(item)}>
+              <Ionicons name="shield-outline" size={15} color={Colors.danger} />
+              <Text style={[styles.actionText, { color: Colors.danger }]}>Unverify</Text>
             </TouchableOpacity>
           )}
           <TouchableOpacity style={styles.actionBtn} onPress={() => handleDelete(item)}>

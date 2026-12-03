@@ -110,6 +110,17 @@ export default function AdminUsersPage() {
     }
   }
 
+  const handleUnverifyUser = async (email: string) => {
+    try {
+      await adminAPI.unverifyUser(email)
+      setSuccess('User unverified successfully')
+      loadUsers()
+    } catch (err: any) {
+      const detail = err.response?.data?.detail
+      setError(typeof detail === 'string' ? detail : 'Failed to unverify user')
+    }
+  }
+
   const handleUserClick = async (u: UserRecord) => {
     setDetailLoading(true)
     setSelectedUser(u)
@@ -230,9 +241,14 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="px-5 py-3.5 text-center">
                       {u.is_verified ? (
-                        <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-success-light text-success">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleUnverifyUser(u.email) }}
+                          disabled={u.user_id === user?.id}
+                          className="inline-block px-2.5 py-1 rounded-full text-xs font-medium bg-success-light text-success hover:bg-danger-light hover:text-danger transition-colors disabled:opacity-50"
+                          title="Click to unverify this user"
+                        >
                           Verified
-                        </span>
+                        </button>
                       ) : (
                         <button
                           onClick={(e) => { e.stopPropagation(); handleVerifyUser(u.email) }}
@@ -393,11 +409,19 @@ export default function AdminUsersPage() {
           </div>
 
           <div className="px-6 py-4 border-t border-slate-200 flex items-center gap-3 rounded-b-2xl">
-            {!selectedUser.is_verified && (
+            {selectedUser.is_verified ? (
+              <button
+                onClick={() => { handleUnverifyUser(selectedUser.email); setSelectedUser(null) }}
+                disabled={selectedUser.user_id === user?.id}
+                className="px-4 py-2.5 bg-danger text-white rounded-xl text-sm font-medium hover:bg-danger/90 transition-colors disabled:opacity-50"
+              >
+                Unverify User
+              </button>
+            ) : (
               <button
                 onClick={() => { handleVerifyUser(selectedUser.email); setSelectedUser(null) }}
                 disabled={selectedUser.user_id === user?.id}
-                className="px-4 py-2.5 bg-warning text-white rounded-xl text-sm font-medium hover:bg-warning-dark transition-colors disabled:opacity-50"
+                className="px-4 py-2.5 bg-warning text-white rounded-xl text-sm font-medium hover:bg-warning/90 transition-colors disabled:opacity-50"
               >
                 Verify User
               </button>

@@ -214,6 +214,13 @@ describe('API modules', () => {
     expect(getMockInstance().post).toHaveBeenCalledWith('/auth/verify_user', { email: 'test@test.com' })
   })
 
+  it('adminAPI.unverifyUser calls POST', async () => {
+    getMockInstance().post.mockResolvedValueOnce({ data: {} })
+    const { adminAPI } = require('../lib/api')
+    await adminAPI.unverifyUser('test@test.com')
+    expect(getMockInstance().post).toHaveBeenCalledWith('/auth/unverify_user', { email: 'test@test.com' })
+  })
+
   it('adminAPI.triggerJob calls POST', async () => {
     getMockInstance().post.mockResolvedValueOnce({ data: {} })
     const { adminAPI } = require('../lib/api')
