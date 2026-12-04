@@ -22,6 +22,7 @@ const baseAuth = {
   user: { id: 1, name: 'Ama', is_verified: true },
   currentBusiness: { business_id: 7, name: 'Ama Stores' },
   businessesLoading: false,
+  businessesLoaded: true,
 }
 
 beforeEach(() => {

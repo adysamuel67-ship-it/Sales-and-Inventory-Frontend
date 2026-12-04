@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { profileAPI, businessAPI, setTokenRefreshCallback, setAuthLogoutCallback, getUserIdFromToken, tryProactiveRefresh, startAutoRefresh, stopAutoRefresh, isTokenExpired, decodeJwt, resetLogoutGuard } from '@/lib/api'
-import { SUPER_ADMIN_EMAIL } from '@/lib/utils'
+import { SUPER_ADMIN_EMAIL, extractArray, isDeletedBusiness } from '@/lib/utils'
 import { setActiveCurrency, currencyForCountry, normalizeCurrency, getStoredCurrency, DEFAULT_CURRENCY } from '@/lib/currency'
 import { clearOfflineData } from '@/lib/offlineSync'
 
@@ -27,6 +27,7 @@ interface Business {
   business_id: number
   name: string
   is_active?: boolean
+  is_deleted?: boolean
   members?: number
   role?: string
 }
@@ -49,6 +50,7 @@ interface AuthContextType {
   switchBusiness: (business: Business) => void
   fetchBusinesses: () => Promise<void>
   businessesLoading: boolean
+  businessesLoaded: boolean
   pendingVerificationEmail: string | null
   setPendingVerification: (email: string | null) => void
 }
@@ -71,6 +73,7 @@ const AuthContext = createContext<AuthContextType>({
   switchBusiness: () => {},
   fetchBusinesses: async () => {},
   businessesLoading: false,
+  businessesLoaded: false,
   pendingVerificationEmail: null,
   setPendingVerification: () => {},
 })
@@ -84,6 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [businesses, setBusinesses] = useState<Business[]>([])
   const [currentBusiness, setCurrentBusiness] = useState<Business | null>(null)
   const [businessesLoading, setBusinessesLoading] = useState(false)
+  const [businessesLoaded, setBusinessesLoaded] = useState(false)
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null)
   const [profileLoaded, setProfileLoaded] = useState(false)
 
@@ -95,39 +99,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setBusinessesLoading(true)
     try {
       const res = await businessAPI.myBusinesses()
-      const data = Array.isArray(res.data) ? res.data : []
-      const mapped: Business[] = data.map((item: any) => {
-        const biz = item.business || item
-        return {
-          business_id: biz.business_id ?? biz.id,
-          name: biz.name || 'Unnamed',
-          is_active: biz.is_active,
-          members: item.members,
-          role: item.role || biz.role || undefined,
-        }
-      })
+      // The endpoint normally returns an array of { business, members }, but
+      // some deployments wrap it (e.g. { businesses: [...] }). extractArray
+      // unwraps either shape, so a user who owns a business never falls
+      // through to the empty "create or join" state by mistake.
+      const data = extractArray(res.data)
+      const mapped: Business[] = data
+        .map((item: any) => {
+          const biz = item.business || item
+          return {
+            business_id: biz.business_id ?? biz.id,
+            name: biz.name || 'Unnamed',
+            is_active: biz.is_active,
+            is_deleted: biz.is_deleted ?? item.is_deleted,
+            members: item.members,
+            role: item.role || biz.role || undefined,
+          }
+        })
+        // Soft-deleted businesses keep their membership rows, so the API still
+        // returns them. They must never appear in the picker or be restored as
+        // the current business.
+        .filter((biz) => biz.business_id != null && !isDeletedBusiness(biz))
       setBusinesses(mapped)
 
       const storedBizId = localStorage.getItem('current_business_id')
-      if (storedBizId) {
-        const found = mapped.find((b) => b.business_id === parseInt(storedBizId))
-        if (found) {
-          setCurrentBusiness(found)
-          setBusinessesLoading(false)
-          return
-        }
+      const storedId = storedBizId ? parseInt(storedBizId) : NaN
+      const found = Number.isFinite(storedId)
+        ? mapped.find((b) => b.business_id === storedId)
+        : undefined
+
+      if (found) {
+        setCurrentBusiness(found)
+        return
       }
-      setCurrentBusiness((prev) => {
-        if (prev) return prev
-        return mapped.length > 0 ? mapped[0] : null
-      })
-      if (!storedBizId && mapped.length > 0) {
-        localStorage.setItem('current_business_id', String(mapped[0].business_id))
+
+      // The stored selection no longer exists (it was deleted or left), so
+      // fall back to the first remaining business instead of keeping a stale
+      // reference to the deleted one.
+      const next = mapped.length > 0 ? mapped[0] : null
+      setCurrentBusiness(next)
+      if (next) {
+        localStorage.setItem('current_business_id', String(next.business_id))
+      } else {
+        localStorage.removeItem('current_business_id')
       }
     } catch {
       // Failed to load businesses
     } finally {
       setBusinessesLoading(false)
+      setBusinessesLoaded(true)
     }
   }, [])
 
@@ -204,6 +224,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setRefreshTokenValue(null)
     setBusinesses([])
     setCurrentBusiness(null)
+    setBusinessesLoaded(false)
     setProfileLoaded(false)
     setActiveCurrency(DEFAULT_CURRENCY)
     void clearOfflineData()
@@ -307,6 +328,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void clearOfflineData()
     localStorage.setItem('token', newToken)
     localStorage.removeItem('current_business_id')
+    setBusinesses([])
+    setCurrentBusiness(null)
+    setBusinessesLoaded(false)
     if (newRefreshToken) {
       localStorage.setItem('refresh_token', newRefreshToken)
       setRefreshTokenValue(newRefreshToken)
@@ -351,6 +375,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         switchBusiness,
         fetchBusinesses,
         businessesLoading,
+        businessesLoaded,
         pendingVerificationEmail,
         setPendingVerification,
       }}

@@ -8,7 +8,7 @@ import AppLoadingSplash from '@/components/AppLoadingSplash'
 
 export default function LandingAuthActions() {
   const router = useRouter()
-  const { isAuthenticated, isLoading, profileLoaded, user, currentBusiness, businessesLoading } = useAuth()
+  const { isAuthenticated, isLoading, profileLoaded, user, currentBusiness, businessesLoading, businessesLoaded } = useAuth()
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
@@ -25,9 +25,9 @@ export default function LandingAuthActions() {
   }
 
   useEffect(() => {
-    if (!mounted || isLoading || !isAuthenticated || !profileLoaded || businessesLoading) return
+    if (!mounted || isLoading || !isAuthenticated || !profileLoaded || businessesLoading || !businessesLoaded) return
     router.replace(destination)
-  }, [mounted, isLoading, isAuthenticated, profileLoaded, businessesLoading, destination, router])
+  }, [mounted, isLoading, isAuthenticated, profileLoaded, businessesLoading, businessesLoaded, destination, router])
 
   if (!mounted || isLoading) {
     return (

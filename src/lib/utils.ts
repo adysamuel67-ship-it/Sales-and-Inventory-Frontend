@@ -126,6 +126,18 @@ export function isDeletedProduct(product: Product | null | undefined): boolean {
   return product.deleted === true
 }
 
+/**
+ * Businesses are soft-deleted: the API marks the row with `is_deleted` and
+ * `is_active = false` instead of removing it, so membership and historical
+ * rows keep pointing at a real business. Any list shown to a user must hide
+ * those rows rather than trusting the API to filter them.
+ */
+export function isDeletedBusiness(business: any): boolean {
+  if (!business || typeof business !== 'object') return false
+  if (business.is_deleted === true) return true
+  return business.is_active === false
+}
+
 export function formatDeletedAt(value?: string | null): string {
   if (!value) return ''
   const d = new Date(value)

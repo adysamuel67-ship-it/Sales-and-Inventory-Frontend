@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import DashboardLayout from '@/components/DashboardLayout'
 import { useAuth } from '@/lib/auth'
 import { businessAPI, adminAPI } from '@/lib/api'
-import { isAdminRole, extractArray } from '@/lib/utils'
+import { isAdminRole, extractArray, isDeletedBusiness } from '@/lib/utils'
 import GuideDownloadButton from '@/components/GuideDownloadButton'
 import { GUIDE_HIGHLIGHTS } from '@/lib/guideContent'
 
@@ -352,20 +352,34 @@ export default function BusinessesPage() {
 
   const handleDelete = async (id: number) => {
     if (!confirm('Are you sure you want to delete this business?')) return
+    setError('')
+    setSuccess('')
     try {
       await businessAPI.delete(id)
-      if (currentBusiness?.business_id === id && businesses.length > 1) {
-        const remaining = businesses.find((b) => b.business_id !== id)
-        if (remaining) {
-          switchBusiness(remaining)
-          router.push(`/business/${remaining.business_id}/dashboard`)
+      const wasCurrent = currentBusiness?.business_id === id
+      const remaining = businesses.filter(
+        (b) => b.business_id !== id && !isDeletedBusiness(b)
+      )
+      if (wasCurrent) {
+        if (remaining.length > 0) {
+          switchBusiness(remaining[0])
+        } else {
+          localStorage.removeItem('current_business_id')
         }
       }
       setSuccess('Business deleted')
       await fetchBusinesses()
     } catch (err: any) {
+      const status = err.response?.status
       const detail = err.response?.data?.detail
-      setError(typeof detail === 'string' ? detail : 'Failed to delete business')
+      if (status === 401 || status === 403) {
+        // The backend uses 401 for "not allowed to delete this business". That
+        // is an authorisation failure, not a dead session, so never let it
+        // bounce the user back to the sign-in page.
+        setError('You do not have permission to delete this business.')
+      } else {
+        setError(typeof detail === 'string' ? detail : 'Failed to delete business')
+      }
     }
   }
 
@@ -398,6 +412,10 @@ export default function BusinessesPage() {
     if (role === 'cashier') return 'bg-emerald-100 text-emerald-700'
     return 'bg-slate-100 text-slate-600'
   }
+
+  // Deleted businesses stay in the API response (soft delete) but must not be
+  // listed. Filter again here so a stale context cannot leak one through.
+  const visibleBusinesses = businesses.filter((b) => !isDeletedBusiness(b))
 
   return (
     <DashboardLayout>
@@ -551,9 +569,9 @@ export default function BusinessesPage() {
           <div className="px-5 py-12 text-center">
             <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
           </div>
-        ) : businesses.length > 0 ? (
+        ) : visibleBusinesses.length > 0 ? (
           <div className="divide-y divide-slate-50">
-            {businesses.map((biz) => {
+            {visibleBusinesses.map((biz) => {
               const isActive = currentBusiness?.business_id === biz.business_id
               const canManage = canManageBiz(biz)
               const bizMembers = membersByBiz[biz.business_id] || []
@@ -598,12 +616,14 @@ export default function BusinessesPage() {
                       >
                         Requests
                       </button>
-                      <button
-                        onClick={() => handleDelete(biz.business_id)}
-                        className="px-3 py-1.5 text-xs font-medium text-danger bg-danger-light rounded-lg hover:bg-danger/10 transition-colors min-h-[36px]"
-                      >
-                        Delete
-                      </button>
+                      {canManage && (
+                        <button
+                          onClick={() => handleDelete(biz.business_id)}
+                          className="px-3 py-1.5 text-xs font-medium text-danger bg-danger-light rounded-lg hover:bg-danger/10 transition-colors min-h-[36px]"
+                        >
+                          Delete
+                        </button>
+                      )}
                     </div>
                   </div>
 

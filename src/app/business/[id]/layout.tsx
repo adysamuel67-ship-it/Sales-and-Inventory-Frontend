@@ -16,7 +16,7 @@ export default function BusinessLayout({
   const router = useRouter()
   const params = useParams()
   const pathname = usePathname()
-  const { isAuthenticated, isLoading, profileLoaded, isVerified, user, currentBusiness, businesses, fetchBusinesses, switchBusiness, setBusinessRole } = useAuth()
+  const { isAuthenticated, isLoading, profileLoaded, isVerified, user, currentBusiness, businesses, businessesLoaded, fetchBusinesses, switchBusiness, setBusinessRole } = useAuth()
   const businessId = params?.id as string
   const isUnverified = user?.is_verified === false
   const isChatRoute = pathname === `/business/${businessId}/chat`
@@ -94,7 +94,9 @@ export default function BusinessLayout({
     return null
   }
 
-  if (businesses.length > 0 && !businesses.find((b) => b.business_id === parseInt(businessId)) && !isSuperAdminUser(user)) {
+  // When the business list is loaded, a URL for a business the user does not
+  // have (e.g. one that was just deleted) must not render its workspace.
+  if (businessesLoaded && !businesses.find((b) => b.business_id === parseInt(businessId)) && !isSuperAdminUser(user)) {
     router.replace('/businesses')
     return null
   }

@@ -188,9 +188,15 @@ function handle401Interceptor(instance: any) {
       url.includes('/auth/otp/verification') ||
       url.includes('/auth/forgot_password') || url.includes('/auth/verify/forgot_password')
 
+    // Some business endpoints answer 401 for authorisation failures (e.g.
+    // "not allowed to delete this business") rather than 403. Those must not
+    // be treated as a dead session, or the user is signed out for trying an
+    // action they simply lack permission for.
+    const skipSessionLogout = originalRequest?.skipSessionLogout === true
+
     if (error.response?.status === 401 && typeof window !== 'undefined' && !isAuthEndpoint) {
       if (originalRequest._retry === 'done') {
-        doLogout()
+        if (!skipSessionLogout) doLogout()
         return Promise.reject(error)
       }
 
@@ -224,7 +230,7 @@ function handle401Interceptor(instance: any) {
       }
 
       // No refresh token at all - the session really is gone.
-      doLogout()
+      if (!skipSessionLogout) doLogout()
     }
     return Promise.reject(error)
   }
@@ -315,7 +321,9 @@ export const businessAPI = {
   create: (name: string) => api.post('/businesses/create', { name }),
   get: (id: number) => api.get(`/businesses/${id}`),
   update: (id: number, data: any) => api.put(`/businesses/${id}`, data),
-  delete: (id: number) => api.delete(`/businesses/${id}`),
+  // A 401 here means "you are not allowed to delete this business", not that
+  // the session is dead, so opt out of the global sign-out-on-401 handler.
+  delete: (id: number) => api.delete(`/businesses/${id}`, { skipSessionLogout: true } as any),
   leave: (id: number) => api.post(`/leave_business/${id}`),
   myBusinesses: () => api.get('/businesses/my_businesses'),
   listAll: () => api.get('/businesses/'),
